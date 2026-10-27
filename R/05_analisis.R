@@ -1,0 +1,244 @@
+# =============================================================================
+# 05_analisis.R
+# P de ADEMP: Performance measures + análisis comparativo (OE2, OE3, OE4)
+# -----------------------------------------------------------------------------
+# Produce:
+#   tablas/tabla_rendimiento.csv     -> OE2: media, SE empírico, MCSE e
+#                                       intervalo 2,5-97,5 % de cada métrica,
+#                                       por escenario y modelo
+#   tablas/tabla_fallos.csv          -> fallos y avisos por escenario/modelo
+#   tablas/tabla_ventaja_vs_rl.csv   -> OE3: ganancia pareada de RF y XGB frente
+#                                       a RL, % réplicas favorables y criterio
+#                                       de ventaja consistente
+#   tablas/tabla_eta2_factores.csv   -> OE4: influencia relativa de n,
+#                                       prevalencia y complejidad (η² parcial)
+#   figuras/*.png                    -> figuras para el capítulo de Resultados
+# =============================================================================
+
+# ---- 0. Carga de resultados --------------------------------------------------
+cargar_resultados <- function() {
+  archivos <- list.files(CONFIG$dir_resultados, pattern = "^E\\d+.*\\.rds$",
+                         full.names = TRUE)
+  if (length(archivos) == 0) stop("No hay resultados en ", CONFIG$dir_resultados)
+  res <- data.table::rbindlist(lapply(archivos, readRDS), fill = TRUE)
+  esc <- data.table::as.data.table(ESCENARIOS)
+  res <- merge(res, esc, by.x = "escenario", by.y = "id")
+  res[, modelo := factor(modelo, levels = names(MODELOS))]
+  res[, complejidad_txt := factor(ETIQUETAS_COMPLEJIDAD[as.character(complejidad)],
+                                  levels = ETIQUETAS_COMPLEJIDAD)]
+  res[]
+}
+
+ID_ESC <- c("escenario", "etiqueta", "n", "prevalencia", "complejidad", "complejidad_txt")
+
+# ---- 1. Fallos y avisos ------------------------------------------------------
+tabla_fallos <- function(res) {
+  t <- res[, .(replicas          = .N,
+               fallos            = sum(!is.na(error)),
+               pct_fallos        = 100 * mean(!is.na(error)),
+               replicas_con_aviso = sum(!is.na(aviso)),
+               eventos_train_med = median(eventos_train),
+               eventos_train_min = min(eventos_train),
+               tiempo_medio_s    = mean(tiempo_s)),
+           by = c(ID_ESC, "modelo")]
+  data.table::fwrite(t, file.path(CONFIG$dir_tablas, "tabla_fallos.csv"))
+  t
+}
+
+# ---- 2. OE2: rendimiento por escenario y modelo ------------------------------
+# Para cada métrica (estimando) se reporta:
+#   media         -> estimación del valor esperado de la métrica
+#   se_empirico   -> DE entre réplicas (variabilidad del rendimiento)
+#   mcse          -> error estándar de Monte Carlo de la media = DE / sqrt(n_sim)
+#                    (precisión de la propia simulación; Morris et al., 2019)
+#   p025, p975    -> rango central del 95 % entre réplicas
+pasar_a_largo <- function(res) {
+  data.table::melt(res, id.vars = c(ID_ESC, "replica", "modelo"),
+                   measure.vars = METRICAS,
+                   variable.name = "metrica", value.name = "valor")
+}
+
+tabla_rendimiento <- function(largo) {
+  t <- largo[!is.na(valor),
+             .(media       = mean(valor),
+               se_empirico = sd(valor),
+               mcse        = sd(valor) / sqrt(.N),
+               mediana     = median(valor),
+               p025        = quantile(valor, 0.025),
+               p975        = quantile(valor, 0.975),
+               n_validas   = .N),
+             by = c(ID_ESC, "modelo", "metrica")]
+  data.table::setorderv(t, c("metrica", "escenario", "modelo"))
+  data.table::fwrite(t, file.path(CONFIG$dir_tablas, "tabla_rendimiento.csv"))
+  t
+}
+
+# ---- 3. OE3: ventaja frente a la regresión logística -------------------------
+# Comparación PAREADA (misma réplica = mismos datos de entrenamiento), que
+# elimina la variabilidad común y aumenta la precisión.
+# "Ganancia" > 0 significa SIEMPRE que el modelo es mejor que la RL:
+#   auc, brier_escalado      -> modelo - RL
+#   brier, rmspe, mape       -> RL - modelo
+#   pendiente_cal            -> |RL - 1| - |modelo - 1|   (cercanía a 1)
+#   citl                     -> |RL| - |modelo|           (cercanía a 0)
+#   oe                       -> |log RL| - |log modelo|   (cercanía a 1)
+calcular_ganancia <- function(metrica, modelo, ref) {
+  switch(metrica,
+         auc            = modelo - ref,
+         brier_escalado = modelo - ref,
+         brier          = ref - modelo,
+         rmspe          = ref - modelo,
+         mape           = ref - modelo,
+         pendiente_cal  = abs(ref - 1) - abs(modelo - 1),
+         citl           = abs(ref) - abs(modelo),
+         oe             = abs(log(ref)) - abs(log(modelo)),
+         stop("Métrica desconocida: ", metrica))
+}
+
+ganancias_pareadas <- function(largo, referencia = "RL") {
+  ancho <- data.table::dcast(largo, ... ~ modelo, value.var = "valor")
+  otros <- setdiff(names(MODELOS), referencia)
+  data.table::rbindlist(lapply(otros, function(m) {
+    g <- ancho[, c(ID_ESC, "replica", "metrica", m, referencia), with = FALSE]
+    data.table::setnames(g, c(m, referencia), c("valor_modelo", "valor_ref"))
+    g[, comparacion := paste(m, "vs", referencia)]
+    g[, ganancia := calcular_ganancia(as.character(.BY$metrica), valor_modelo, valor_ref),
+      by = metrica]
+    g[, diferencia_bruta := valor_modelo - valor_ref]
+    g[]
+  }))
+}
+
+tabla_ventaja <- function(gan, umbral = CONFIG$umbral_consistencia) {
+  t <- gan[!is.na(ganancia),
+           .(diferencia_media = mean(diferencia_bruta),
+             ganancia_media   = mean(ganancia),
+             mcse             = sd(ganancia) / sqrt(.N),
+             pct_favorable    = mean(ganancia > 0),
+             n_pares          = .N),
+           by = c(ID_ESC, "comparacion", "metrica")]
+  t[, ic_inf := ganancia_media - 1.96 * mcse]
+  t[, ic_sup := ganancia_media + 1.96 * mcse]
+  # Criterio de ventaja consistente (definido a priori en 00_config.R):
+  #   IC 95 % de Monte Carlo excluye el 0  Y  % réplicas favorables >= umbral.
+  t[, resultado := data.table::fcase(
+        ic_inf > 0 & pct_favorable >= umbral,     "Ventaja consistente del modelo ML",
+        ic_sup < 0 & pct_favorable <= 1 - umbral, "Ventaja consistente de la RL",
+        default = "Sin ventaja consistente")]
+  data.table::fwrite(t, file.path(CONFIG$dir_tablas, "tabla_ventaja_vs_rl.csv"))
+  t
+}
+
+# ---- 4. OE4: influencia relativa de cada factor ------------------------------
+# ANOVA de la ganancia de cada réplica sobre los 3 factores del diseño y sus
+# interacciones dobles. Se reporta el η² parcial = SS_factor / (SS_factor +
+# SS_residual): proporción de variabilidad explicada por cada factor.
+# Con 12.000 réplicas los p-valores son casi siempre < 0,001 y NO informan de
+# relevancia: interpretar la MAGNITUD de η² (orientativo: 0,01 pequeño; 0,06
+# moderado; 0,14 grande, Cohen 1988).
+eta2_parcial <- function(df) {
+  fit <- lm(ganancia ~ (factor(n) + factor(prevalencia) + factor(complejidad))^2,
+            data = df)
+  a   <- anova(fit)
+  ss  <- a[["Sum Sq"]]
+  k   <- length(ss)                     # última fila = residuos
+  data.table::data.table(
+    termino      = trimws(rownames(a)[-k]),
+    eta2_parcial = ss[-k] / (ss[-k] + ss[k]),
+    p_valor      = a[["Pr(>F)"]][-k])
+}
+
+tabla_eta2 <- function(gan) {
+  t <- gan[!is.na(ganancia), eta2_parcial(.SD), by = .(comparacion, metrica)]
+  t[, termino := gsub("factor\\((\\w+)\\)", "\\1", termino)]
+  data.table::fwrite(t, file.path(CONFIG$dir_tablas, "tabla_eta2_factores.csv"))
+  t
+}
+
+# ---- 5. Figuras --------------------------------------------------------------
+NOMBRES_METRICAS <- c(auc = "AUC", pendiente_cal = "Pendiente de calibración",
+                      citl = "Calibración global (CITL)", oe = "Razón O/E",
+                      brier = "Brier", brier_escalado = "Brier escalado",
+                      rmspe = "rMSPE vs riesgo verdadero",
+                      mape = "MAPE vs riesgo verdadero")
+REFERENCIAS <- c(pendiente_cal = 1, citl = 0, oe = 1, rmspe = 0, mape = 0)
+
+# Fig. 1: distribución de cada métrica entre réplicas (una figura por métrica).
+figura_distribuciones <- function(largo, metricas = c("auc", "pendiente_cal",
+                                                      "brier_escalado", "rmspe")) {
+  for (m in metricas) {
+    d <- largo[metrica == m & !is.na(valor)]
+    d[, n_prev := sprintf("n = %d | prev = %d %%", n, round(100 * prevalencia))]
+    g <- ggplot(d, aes(x = modelo, y = valor, fill = modelo)) +
+      geom_boxplot(outlier.size = 0.3, outlier.alpha = 0.3) +
+      facet_grid(complejidad_txt ~ n_prev) +
+      labs(x = NULL, y = NOMBRES_METRICAS[[m]],
+           title = paste(NOMBRES_METRICAS[[m]], "por escenario y modelo")) +
+      theme_bw(base_size = 10) +
+      theme(legend.position = "none")
+    if (m %in% names(REFERENCIAS)) {
+      g <- g + geom_hline(yintercept = REFERENCIAS[[m]], linetype = "dashed")
+    }
+    ggsave(file.path(CONFIG$dir_figuras, paste0("fig_distribucion_", m, ".png")),
+           g, width = 10, height = 7, dpi = 300)
+  }
+}
+
+# Fig. 2: ganancia media frente a RL (± IC 95 % Monte Carlo) por escenario.
+figura_ganancias <- function(ventaja, metricas = c("auc", "pendiente_cal",
+                                                   "brier_escalado", "rmspe")) {
+  d <- ventaja[metrica %in% metricas]
+  d[, metrica_txt := factor(NOMBRES_METRICAS[as.character(metrica)],
+                            levels = NOMBRES_METRICAS[metricas])]
+  d[, escenario_txt := sprintf("n=%d · p=%d%%", n, round(100 * prevalencia))]
+  g <- ggplot(d, aes(x = escenario_txt, y = ganancia_media, colour = comparacion)) +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    geom_pointrange(aes(ymin = ic_inf, ymax = ic_sup),
+                    position = position_dodge(width = 0.5), size = 0.3) +
+    facet_grid(metrica_txt ~ complejidad_txt, scales = "free_y") +
+    labs(x = NULL, y = "Ganancia frente a RL (>0 = mejor que RL)", colour = NULL,
+         title = "Ganancia pareada de RF y XGBoost frente a regresión logística") +
+    theme_bw(base_size = 10) +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1),
+          legend.position = "bottom")
+  ggsave(file.path(CONFIG$dir_figuras, "fig_ganancia_vs_rl.png"),
+         g, width = 11, height = 9, dpi = 300)
+}
+
+# Fig. 3: η² parcial de cada factor (OE4).
+figura_eta2 <- function(eta, metricas = c("auc", "pendiente_cal",
+                                          "brier_escalado", "rmspe")) {
+  d <- eta[metrica %in% metricas]
+  d[, metrica_txt := NOMBRES_METRICAS[as.character(metrica)]]
+  g <- ggplot(d, aes(x = reorder(termino, eta2_parcial), y = eta2_parcial,
+                     fill = comparacion)) +
+    geom_col(position = "dodge") +
+    coord_flip() +
+    facet_wrap(~ metrica_txt) +
+    labs(x = NULL, y = expression(eta^2 ~ "parcial"), fill = NULL,
+         title = "Influencia relativa de cada factor en la ventaja frente a RL") +
+    theme_bw(base_size = 10) +
+    theme(legend.position = "bottom")
+  ggsave(file.path(CONFIG$dir_figuras, "fig_eta2_factores.png"),
+         g, width = 10, height = 7, dpi = 300)
+}
+
+# ---- 6. Ejecución completa del análisis --------------------------------------
+analizar <- function() {
+  res     <- cargar_resultados()
+  fallos  <- tabla_fallos(res)
+  largo   <- pasar_a_largo(res)
+  rend    <- tabla_rendimiento(largo)
+  gan     <- ganancias_pareadas(largo)
+  ventaja <- tabla_ventaja(gan)
+  eta     <- tabla_eta2(gan)
+
+  figura_distribuciones(largo)
+  figura_ganancias(ventaja)
+  figura_eta2(eta)
+
+  message("Análisis terminado. Tablas en '", CONFIG$dir_tablas,
+          "' y figuras en '", CONFIG$dir_figuras, "'.")
+  invisible(list(resultados = res, fallos = fallos, rendimiento = rend,
+                 ganancias = gan, ventaja = ventaja, eta2 = eta))
+}
