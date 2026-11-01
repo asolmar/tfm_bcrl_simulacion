@@ -1,4 +1,4 @@
-# Simulación ADEMP · Predicción de BCRL (RL vs Random Forest vs XGBoost)
+# Comparación del rendimiento de modelos predictivos del riesgo de linfedema relacionado con cáncer de mama mediante un estudio de simulación bajo el marco ADEMP
 
 TFM · Máster en Bioinformática y Bioestadística (UOC) · Alejandro Soler Martín
 
@@ -9,7 +9,7 @@ TFM · Máster en Bioinformática y Bioestadística (UOC) · Alejandro Soler Mar
 | `R/00_config.R` | — | Paquetes, parámetros, 12 escenarios (2 n × 2 prevalencias × 3 complejidades), predictores |
 | `R/01_dgm.R` | D | Generación de predictores, predictor lineal por nivel de complejidad, riesgo verdadero, calibración del intercepto |
 | `R/02_modelos.R` | M | RL, RF (ranger, ajuste por OOB) y XGBoost (CV 5 particiones + parada temprana) |
-| `R/03_metricas.R` | E | AUC, pendiente de calibración, CITL, O/E, Brier, Brier escalado, rMSPE y MAPE frente al riesgo verdadero |
+| `R/03_metricas.R` | E | AUC, pendiente de calibración, CITL, O/E, Brier, Brier escalado, rMSPE y MAE frente al riesgo verdadero |
 | `R/04_simulacion.R` | — | Ejecución en paralelo, semillas por réplica, checkpoint por escenario, informe del piloto |
 | `R/05_analisis.R` | P | Media, SE empírico, MCSE; ganancia pareada vs RL (OE3); η² parcial de los factores (OE4); figuras |
 | `run_all.R` | — | Punto de entrada |

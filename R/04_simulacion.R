@@ -18,16 +18,21 @@
 preparar_dgm <- function(forzar = FALSE) {
   archivo <- file.path(CONFIG$dir_resultados, "dgm_escenarios.rds")
   if (file.exists(archivo) && !forzar) return(readRDS(archivo))
-
+  
   message("Calibrando interceptos y generando conjuntos de validación...")
   set.seed(CONFIG$semilla_base)
   superpoblacion <- generar_predictores(CONFIG$n_super)
-
+  
   dgm <- vector("list", nrow(ESCENARIOS))
   for (i in seq_len(nrow(ESCENARIOS))) {
     esc <- ESCENARIOS[i, ]
     b0  <- calibrar_intercepto(superpoblacion, esc$complejidad, esc$prevalencia)
-    set.seed(CONFIG$semilla_base + 1000000 + i)   # semilla propia de validación
+    # Misma semilla de validación para escenarios con el mismo DGM (misma
+    # prevalencia y complejidad): el conjunto de validación es idéntico entre
+    # niveles de n y el efecto de n no se confunde con el azar de la validación.
+    j <- match(paste(esc$prevalencia, esc$complejidad),
+               paste(ESCENARIOS$prevalencia, ESCENARIOS$complejidad))
+    set.seed(CONFIG$semilla_base + 2e7 + j)
     validacion <- simular_datos(CONFIG$n_val, esc$complejidad, b0)
     dgm[[i]] <- list(b0 = b0, validacion = validacion)
     message(sprintf("  %s: b0 = %.4f", esc$etiqueta, b0))
@@ -42,11 +47,11 @@ preparar_dgm <- function(forzar = FALSE) {
 verificar_dgm <- function(dgm) {
   tabla <- do.call(rbind, lapply(seq_len(nrow(ESCENARIOS)), function(i) {
     v <- dgm[[i]]$validacion
-    m <- calcular_metricas(v$bclr, v$riesgo_verdadero, v$riesgo_verdadero)
+    m <- calcular_metricas(v$bcrl, v$riesgo_verdadero, v$riesgo_verdadero)
     eventos <- ESCENARIOS$n[i] * ESCENARIOS$prevalencia[i]   # eventos esperados en train
     data.frame(ESCENARIOS[i, c("id", "etiqueta", "n", "prevalencia", "complejidad")],
                b0                  = dgm[[i]]$b0,
-               prevalencia_val     = mean(v$bclr),
+               prevalencia_val     = mean(v$bcrl),
                riesgo_medio        = mean(v$riesgo_verdadero),
                riesgo_p05          = quantile(v$riesgo_verdadero, 0.05),
                riesgo_p95          = quantile(v$riesgo_verdadero, 0.95),
@@ -82,7 +87,6 @@ verificar_dgm <- function(dgm) {
 ejecutar_replica <- function(r, esc, dgm_esc) {
   # Semilla determinista por escenario y réplica -> reproducibilidad total.
   set.seed(CONFIG$semilla_base + esc$id * 100000 + r)
-
   train <- simular_datos(esc$n, esc$complejidad, dgm_esc$b0)
   val   <- dgm_esc$validacion
 
@@ -91,7 +95,7 @@ ejecutar_replica <- function(r, esc, dgm_esc) {
     salida <- tryCatch({
       ajuste <- MODELOS[[nombre]]$ajustar(train)
       p      <- MODELOS[[nombre]]$predecir(ajuste, val)
-      list(met   = calcular_metricas(val$bclr, p, val$riesgo_verdadero),
+      list(met   = calcular_metricas(val$bcrl, p, val$riesgo_verdadero),
            aviso = ajuste$aviso, hiper = ajuste$hiper, error = NA_character_)
     }, error = function(e) {
       # Un fallo NO detiene la simulación: se registra y se cuenta después
@@ -103,7 +107,7 @@ ejecutar_replica <- function(r, esc, dgm_esc) {
                replica         = r,
                modelo          = nombre,
                as.list(salida$met),
-               eventos_train   = sum(train$bclr),
+               eventos_train   = sum(train$bcrl),
                tiempo_s        = proc.time()[["elapsed"]] - t0,
                hiperparametros = a_texto(salida$hiper),
                aviso           = a_texto(salida$aviso),
@@ -165,7 +169,8 @@ ejecutar_todos <- function(dgm) {
 
 # ---- 5. Informe del piloto --------------------------------------------------
 # A partir del piloto estima:
-#  - tiempo total previsto de la simulación completa;
+#  - tiempo total previsto (límite inferior: supone paralelización perfecta
+#    y no incluye la simulación de los datos);
 #  - nº de réplicas necesario para que el MCSE de cada métrica no supere una
 #    precisión objetivo:  n_sim = (DE / MCSE_objetivo)^2  (Morris et al., 2019).
 informe_piloto <- function(mcse_objetivo = c(auc = 0.002, pendiente_cal = 0.01,

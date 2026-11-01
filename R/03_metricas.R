@@ -1,6 +1,6 @@
 # =============================================================================
 # 03_metricas.R
-# E y P de ADEMP: Estimands (estimandos) a nivel de réplica
+# E de ADEMP: Estimands (estimandos) a nivel de réplica
 # Corresponde al OE2 (discriminación, calibración y error de estimación).
 # -----------------------------------------------------------------------------
 # Cada modelo ajustado en una réplica se evalúa en el conjunto de validación
@@ -21,8 +21,8 @@
 #  ERROR DE ESTIMACIÓN DEL RIESGO (solo posible en simulación)
 #   rmspe          Raíz del error cuadrático medio frente al riesgo
 #                  verdadero: sqrt(mean((p - p_verdadero)^2)).        Ideal: 0
-#   mape           Error absoluto medio frente al riesgo verdadero.   Ideal: 0
-#                  Equivale a un ICI calculado contra el riesgo verdadero.
+#   mae            Error absoluto medio frente al riesgo verdadero.   Ideal: 0
+#                  Análogo al ICI, pero frente al riesgo verdadero.
 # =============================================================================
 
 # AUC por la fórmula de Mann-Whitney (rangos). Exacta y mucho más rápida que
@@ -53,7 +53,7 @@ calcular_metricas <- function(y, p, p_verdadero) {
     brier          = brier,
     brier_escalado = 1 - brier / brier_nulo,
     rmspe          = sqrt(mean((p - p_verdadero)^2)),
-    mape           = mean(abs(p - p_verdadero)))
+    mae           = mean(abs(p - p_verdadero)))
 }
 
 # Vector de NA con los mismos nombres (para réplicas en las que un modelo falla)

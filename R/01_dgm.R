@@ -10,24 +10,22 @@
 #           cuya FORMA depende del nivel de complejidad (1, 2 o 3), y cuyo
 #           intercepto se calibra para fijar la prevalencia (20 % o 25 %).
 #
-# Los coeficientes se fijaron para que la discriminación máxima alcanzable
-# (AUC del riesgo verdadero, "oráculo") sea similar en los tres niveles
-# (~0,74-0,77; rango coherente con los modelos publicados, Shen et al. 2023).
-# Así, las diferencias entre modelos se deben a la FORMA de la relación y no
-# a que un nivel tenga más señal que otro. Esto se verifica en la tabla
-# tablas/tabla_dgm_verificacion.csv que produce 04_simulacion.R.
+# Objetivo de diseño: discriminación máxima alcanzable (AUC del riesgo
+# verdadero, "oráculo") similar en los tres niveles (~0,74-0,77), para que las
+# diferencias entre modelos se deban a la FORMA de la relación y no a la
+# cantidad de señal. Valores obtenidos: tablas/tabla_dgm_verificacion.csv
+# (generada por 04_simulacion.R).
 # =============================================================================
 
 # ---- Paso 1: predictoras ----------------------------------------------------
-# Todas las variables se documentan con su supuesto. Supuestos = decisiones del
-# investigador basadas en la literatura; deben recogerse en Materiales y métodos.
+# Justificación de cada distribución: Memoria §X.X.
 generar_predictores <- function(n) {
 
-  # Edad (años). Normal(55, 11) truncada a [25, 90].
+  # Edad (años). Normal(55, 11) acotada (winsorizada) a [25, 90].
   edad <- pmin(pmax(rnorm(n, mean = 55, sd = 11), 25), 90)
-
+  
   # IMC (kg/m²). Log-normal (asimetría a la derecha), media ~27, DE ~4,5,
-  # ligera correlación positiva con la edad. Truncado a [16, 50].
+  # ligera correlación positiva con la edad. Acotado (winsorizado) a [16, 50].
   imc <- exp(rnorm(n, mean = log(26.5) + 0.004 * (edad - 55), sd = 0.16))
   imc <- pmin(pmax(imc, 16), 50)
 
@@ -70,8 +68,9 @@ generar_predictores <- function(n) {
 
 # ---- Paso 2a: predictor lineal según complejidad ----------------------------
 # Devuelve el predictor lineal SIN intercepto (el intercepto se calibra aparte).
-# Variables centradas en valores típicos (edad 55, IMC 27, 14 ganglios...)
-# para que los coeficientes sean interpretables.
+# Variables centradas en valores típicos (edad 55, IMC 27, 14 ganglios...):
+# con términos cuadráticos e interacciones, los efectos principales se
+# interpretan para una paciente con esos valores.
 predictor_lineal <- function(d, complejidad) {
 
   # Parte común a los tres niveles (efectos lineales moderados).
@@ -99,13 +98,13 @@ predictor_lineal <- function(d, complejidad) {
   #  - IMC con efecto umbral (solo a partir de obesidad, IMC > 30): "bisagra".
   #  - Ganglios extirpados con efecto en escalón suave alrededor de 17
   #    (función logística): poco riesgo añadido por debajo, salto por encima.
-  #  - Interacción RT regional × nº de ganglios: la RT regional aumenta más el
-  #    riesgo cuanto más extensa es la disección axilar.
+  #  - Interacción RT regional × nº de ganglios: la RT regional añade riesgo
+  #    creciente a partir de 14 ganglios extirpados (nunca protectora).
   no_lineal <- with(d,
       0.20 * pmax(imc - 30, 0) +
       1.30 * plogis((n_ganglios - 17) / 1.2) +
       0.30 * rt_regional +
-      0.09 * rt_regional * (n_ganglios - 14))
+      0.09 * rt_regional * pmax(n_ganglios - 14, 0))
 
   if (complejidad == 2) {
     # NIVEL 2 · No lineal + 1 interacción
@@ -116,12 +115,12 @@ predictor_lineal <- function(d, complejidad) {
   #  - Efecto cuadrático (en U) de la edad.
   #  - Taxanos × obesidad.
   #  - QT neoadyuvante × RT regional.
-  #  - HTA × edad < 50 (efecto de la HTA atenuado en jóvenes).
+  #  - HTA × edad < 50 (efecto de la HTA atenuado en < 50 años: neto +0,10).
   lp_comun + no_lineal + with(d,
       0.003 * (edad - 55)^2 +
       0.90  * taxanos * (imc >= 30) +
       0.90  * qt_neoadyuvante * rt_regional -
-      0.60  * hta * (edad < 50))
+      0.20  * hta * (edad < 50))
 }
 
 # ---- Paso 2b: riesgo verdadero ----------------------------------------------
@@ -150,13 +149,13 @@ calibrar_intercepto <- function(superpoblacion, complejidad, prevalencia) {
 }
 
 # ---- Generación de un conjunto de datos completo ---------------------------
-# Devuelve las predictoras + riesgo_verdadero + desenlace observado (bclr).
+# Devuelve las predictoras + riesgo_verdadero + desenlace observado (bcrl).
 # Nota: generar Y ~ Bernoulli(P(Y=1|X)) es equivalente a generar primero U y
 # luego Y | X, U, porque solo observamos X e Y.
 simular_datos <- function(n, complejidad, b0) {
   d  <- generar_predictores(n)
   lp <- predictor_lineal(d, complejidad)
   d$riesgo_verdadero <- riesgo_verdadero(lp, b0, complejidad)
-  d$bclr <- rbinom(n, 1, d$riesgo_verdadero)
+  d$bcrl <- rbinom(n, 1, d$riesgo_verdadero)
   d
 }

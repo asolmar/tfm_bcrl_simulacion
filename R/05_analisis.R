@@ -37,6 +37,8 @@ tabla_fallos <- function(res) {
                fallos            = sum(!is.na(error)),
                pct_fallos        = 100 * mean(!is.na(error)),
                replicas_con_aviso = sum(!is.na(aviso)),
+               metricas_na        = sum(is.na(error) & (is.na(auc) |
+                                        is.na(pendiente_cal) | is.na(citl))),
                eventos_train_med = median(eventos_train),
                eventos_train_min = min(eventos_train),
                tiempo_medio_s    = mean(tiempo_s)),
@@ -78,7 +80,7 @@ tabla_rendimiento <- function(largo) {
 # elimina la variabilidad común y aumenta la precisión.
 # "Ganancia" > 0 significa SIEMPRE que el modelo es mejor que la RL:
 #   auc, brier_escalado      -> modelo - RL
-#   brier, rmspe, mape       -> RL - modelo
+#   brier, rmspe, mae       -> RL - modelo
 #   pendiente_cal            -> |RL - 1| - |modelo - 1|   (cercanía a 1)
 #   citl                     -> |RL| - |modelo|           (cercanía a 0)
 #   oe                       -> |log RL| - |log modelo|   (cercanía a 1)
@@ -88,7 +90,7 @@ calcular_ganancia <- function(metrica, modelo, ref) {
          brier_escalado = modelo - ref,
          brier          = ref - modelo,
          rmspe          = ref - modelo,
-         mape           = ref - modelo,
+         mae           = ref - modelo,
          pendiente_cal  = abs(ref - 1) - abs(modelo - 1),
          citl           = abs(ref) - abs(modelo),
          oe             = abs(log(ref)) - abs(log(modelo)),
@@ -119,7 +121,7 @@ tabla_ventaja <- function(gan, umbral = CONFIG$umbral_consistencia) {
            by = c(ID_ESC, "comparacion", "metrica")]
   t[, ic_inf := ganancia_media - 1.96 * mcse]
   t[, ic_sup := ganancia_media + 1.96 * mcse]
-  # Criterio de ventaja consistente (definido a priori en 00_config.R):
+  # Criterio de ventaja consistente (fijado antes del análisis, 00_config.R):
   #   IC 95 % de Monte Carlo excluye el 0  Y  % réplicas favorables >= umbral.
   t[, resultado := data.table::fcase(
         ic_inf > 0 & pct_favorable >= umbral,     "Ventaja consistente del modelo ML",
@@ -134,8 +136,9 @@ tabla_ventaja <- function(gan, umbral = CONFIG$umbral_consistencia) {
 # interacciones dobles. Se reporta el η² parcial = SS_factor / (SS_factor +
 # SS_residual): proporción de variabilidad explicada por cada factor.
 # Con 12.000 réplicas los p-valores son casi siempre < 0,001 y NO informan de
-# relevancia: interpretar la MAGNITUD de η² (orientativo: 0,01 pequeño; 0,06
-# moderado; 0,14 grande, Cohen 1988).
+# relevancia: interpretar la MAGNITUD de η². El residuo incluye la
+# variabilidad entre réplicas, por lo que los umbrales de Cohen (1988) son
+# solo orientativos; se complementa con la descomposición entre escenarios.
 eta2_parcial <- function(df) {
   fit <- lm(ganancia ~ (factor(n) + factor(prevalencia) + factor(complejidad))^2,
             data = df)
@@ -155,13 +158,32 @@ tabla_eta2 <- function(gan) {
   t
 }
 
+# OE4 (complemento): proporción de la variabilidad ENTRE las 12 medias de
+# escenario explicada por cada término, sin la variabilidad entre réplicas.
+# "Residuals" = interacción triple n × prevalencia × complejidad.
+varianza_entre_escenarios <- function(df) {
+  medias <- df[, .(ganancia = mean(ganancia)), by = .(n, prevalencia, complejidad)]
+  a  <- anova(lm(ganancia ~ (factor(n) + factor(prevalencia) + factor(complejidad))^2,
+                 data = medias))
+  ss <- a[["Sum Sq"]]
+  data.table::data.table(
+    termino  = gsub("factor\\((\\w+)\\)", "\\1", trimws(rownames(a))),
+    prop_var = ss / sum(ss))
+}
+
+tabla_var_escenarios <- function(gan) {
+  t <- gan[!is.na(ganancia), varianza_entre_escenarios(.SD), by = .(comparacion, metrica)]
+  data.table::fwrite(t, file.path(CONFIG$dir_tablas, "tabla_var_entre_escenarios.csv"))
+  t
+}
+
 # ---- 5. Figuras --------------------------------------------------------------
 NOMBRES_METRICAS <- c(auc = "AUC", pendiente_cal = "Pendiente de calibración",
                       citl = "Calibración global (CITL)", oe = "Razón O/E",
                       brier = "Brier", brier_escalado = "Brier escalado",
                       rmspe = "rMSPE vs riesgo verdadero",
-                      mape = "MAPE vs riesgo verdadero")
-REFERENCIAS <- c(pendiente_cal = 1, citl = 0, oe = 1, rmspe = 0, mape = 0)
+                      mae = "MAE vs riesgo verdadero")
+REFERENCIAS <- c(pendiente_cal = 1, citl = 0, oe = 1, rmspe = 0, mae = 0)
 
 # Fig. 1: distribución de cada métrica entre réplicas (una figura por métrica).
 figura_distribuciones <- function(largo, metricas = c("auc", "pendiente_cal",
@@ -169,6 +191,7 @@ figura_distribuciones <- function(largo, metricas = c("auc", "pendiente_cal",
   for (m in metricas) {
     d <- largo[metrica == m & !is.na(valor)]
     d[, n_prev := sprintf("n = %d | prev = %d %%", n, round(100 * prevalencia))]
+    d[, n_prev := factor(n_prev, levels = unique(n_prev[order(n, prevalencia)]))]
     g <- ggplot(d, aes(x = modelo, y = valor, fill = modelo)) +
       geom_boxplot(outlier.size = 0.3, outlier.alpha = 0.3) +
       facet_grid(complejidad_txt ~ n_prev) +
@@ -191,6 +214,8 @@ figura_ganancias <- function(ventaja, metricas = c("auc", "pendiente_cal",
   d[, metrica_txt := factor(NOMBRES_METRICAS[as.character(metrica)],
                             levels = NOMBRES_METRICAS[metricas])]
   d[, escenario_txt := sprintf("n=%d · p=%d%%", n, round(100 * prevalencia))]
+  d[, escenario_txt := factor(escenario_txt,
+                              levels = unique(escenario_txt[order(n, prevalencia)]))]
   g <- ggplot(d, aes(x = escenario_txt, y = ganancia_media, colour = comparacion)) +
     geom_hline(yintercept = 0, linetype = "dashed") +
     geom_pointrange(aes(ymin = ic_inf, ymax = ic_sup),
@@ -232,6 +257,7 @@ analizar <- function() {
   gan     <- ganancias_pareadas(largo)
   ventaja <- tabla_ventaja(gan)
   eta     <- tabla_eta2(gan)
+  var_esc <- tabla_var_escenarios(gan)
 
   figura_distribuciones(largo)
   figura_ganancias(ventaja)
@@ -240,5 +266,6 @@ analizar <- function() {
   message("Análisis terminado. Tablas en '", CONFIG$dir_tablas,
           "' y figuras en '", CONFIG$dir_figuras, "'.")
   invisible(list(resultados = res, fallos = fallos, rendimiento = rend,
-                 ganancias = gan, ventaja = ventaja, eta2 = eta))
+                 ganancias = gan, ventaja = ventaja, eta2 = eta,
+                 var_escenarios = var_esc))
 }

@@ -18,7 +18,7 @@
 # Todos usan 1 hilo: el paralelismo se hace a nivel de réplica (más eficiente).
 # =============================================================================
 
-FORMULA_RL <- as.formula(paste("bclr ~", paste(PREDICTORES, collapse = " + ")))
+FORMULA_RL <- as.formula(paste("bcrl ~", paste(PREDICTORES, collapse = " + ")))
 
 # ---- 1. Regresión logística -------------------------------------------------
 ajustar_rl <- function(train) {
@@ -41,13 +41,14 @@ predecir_rl <- function(ajuste, nuevos) {
 
 # ---- 2. Random Forest -------------------------------------------------------
 # Rejilla: mtry (nº de variables candidatas por división) × tamaño mínimo de
-# nodo. Criterio de selección: error OOB, que en un bosque probabilístico de
-# ranger es el Brier score OOB (no requiere validación cruzada adicional).
+# nodo. Criterio de selección: error OOB de ranger (en bosques de
+# probabilidad, basado en el Brier score; ver ?ranger). No requiere
+# validación cruzada adicional.
 REJILLA_RF <- expand.grid(mtry = c(2, 3, 4, 6), min.node.size = c(5, 10, 20))
 
 ajustar_rf <- function(train, num_trees = 500, rejilla = REJILLA_RF) {
   x <- train[, PREDICTORES]
-  y <- factor(train$bclr, levels = c(0, 1))
+  y <- factor(train$bcrl, levels = c(0, 1))
   semilla <- sample.int(.Machine$integer.max, 1)   # reproducible vía set.seed
 
   mejor_error <- Inf
@@ -70,7 +71,7 @@ ajustar_rf <- function(train, num_trees = 500, rejilla = REJILLA_RF) {
     }
   }
   list(modelo = mejor, aviso = NA_character_,
-       hiper = sprintf("mtry=%d; min.node.size=%d; brier_oob=%.4f",
+       hiper = sprintf("mtry=%d; min.node.size=%d; error_oob=%.4f",
                        rejilla$mtry[mejor_i], rejilla$min.node.size[mejor_i],
                        mejor_error))
 }
@@ -93,14 +94,16 @@ crear_folds <- function(y, k = 5) {
 }
 
 # Rejilla: profundidad máxima × peso mínimo por hoja. eta fija (0,05) y el
-# nº de árboles se elige por parada temprana en la validación cruzada.
+# nº de árboles se elige por parada temprana en la validación cruzada (80 %
+# de los datos) y se reutiliza para reajustar con el 100 %.
 REJILLA_XGB <- expand.grid(max_depth = c(2, 3, 4), min_child_weight = c(1, 5))
 
 ajustar_xgb <- function(train, rejilla = REJILLA_XGB, eta = 0.05,
                         nrounds_max = 1000, k = 5, parada = 50) {
   X      <- as.matrix(train[, PREDICTORES])
-  dtrain <- xgboost::xgb.DMatrix(data = X, label = train$bclr)
-  folds  <- crear_folds(train$bclr, k)   # mismas particiones para toda la rejilla
+  dtrain <- xgboost::xgb.DMatrix(data = X, label = train$bcrl)
+  folds  <- crear_folds(train$bcrl, k)   # mismas particiones para toda la rejilla
+  semilla <- sample.int(.Machine$integer.max, 1)   # reproducible vía set.seed
 
   resultados <- lapply(seq_len(nrow(rejilla)), function(i) {
     params <- list(
@@ -111,7 +114,8 @@ ajustar_xgb <- function(train, rejilla = REJILLA_XGB, eta = 0.05,
       min_child_weight = rejilla$min_child_weight[i],
       subsample        = 0.8,
       colsample_bytree = 0.8,
-      nthread          = 1
+      nthread          = 1,
+      seed             = semilla
     )
     cv <- xgboost::xgb.cv(params = params, data = dtrain, nrounds = nrounds_max,
                           folds = folds, early_stopping_rounds = parada,

@@ -1,0 +1,5 @@
+"metrica","de_maxima","mcse_objetivo","n_sim_necesario"
+"auc",0.0252532906629375,0.002,160
+"pendiente_cal",0.630016943489716,0.01,3970
+"rmspe",0.0232192704982821,0.001,540
+"brier_escalado",0.0332764513777218,0.002,277

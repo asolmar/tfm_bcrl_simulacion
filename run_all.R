@@ -25,11 +25,23 @@ source("R/03_metricas.R")  # E: métricas por réplica
 source("R/04_simulacion.R")# ejecución en paralelo con checkpoints
 source("R/05_analisis.R")  # P: medidas de rendimiento, OE3, OE4, figuras
 
+# Trazabilidad: versiones de R y paquetes (anexo de la memoria / GitHub)
+writeLines(capture.output(sessionInfo()),
+           file.path(CONFIG$dir_resultados, "sessionInfo.txt"))
+
 # 1) Mecanismo generador: interceptos + conjuntos de validación (se cachea)
 dgm <- preparar_dgm()
 
-# 2) Verificación del DGM (prevalencia realizada, AUC del oráculo, EPV)
-print(verificar_dgm(dgm))
+# 2) Verificación del DGM (prevalencia realizada, AUC del oráculo, EPV).
+#    Se detiene si algún escenario incumple los criterios de diseño de 01_dgm.R.
+ver <- verificar_dgm(dgm)
+print(ver)
+fuera <- ver$auc_oraculo < 0.74 | ver$auc_oraculo > 0.77 |
+  abs(ver$prevalencia_val - ver$prevalencia) > 0.01
+if (any(fuera)) {
+  stop("DGM fuera de rango en: ", paste(ver$etiqueta[fuera], collapse = ", "),
+       ". Revisa tabla_dgm_verificacion.csv antes de simular.")
+}
 
 # 3) Simulación (12 escenarios × n_sim réplicas × 3 modelos)
 inicio <- Sys.time()
@@ -40,8 +52,4 @@ message("Tiempo total: ", format(round(difftime(Sys.time(), inicio, units = "hou
 if (CONFIG$modo_piloto) informe_piloto()
 
 # 5) Análisis, tablas y figuras
-salida <- analizar()
-
-# 6) Trazabilidad: versiones de R y paquetes (anexo de la memoria / GitHub)
-writeLines(capture.output(sessionInfo()),
-           file.path(CONFIG$dir_resultados, "sessionInfo.txt"))
+# salida <- analizar()
