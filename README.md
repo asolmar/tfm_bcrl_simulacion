@@ -35,3 +35,8 @@ El eje n usa los valores fijados en el protocolo: **270 y 440**. Como referencia
 | 10–12 | 440 | 25 % | 1, 2, 3 |
 
 Complejidad: 1 = lineal-aditiva · 2 = no lineal + 1 interacción · 3 = no lineal + varias interacciones + componente latente no observado (σ = 1,5).
+
+
+## Licencia
+
+Código bajo licencia MIT (ver `LICENSE`).
