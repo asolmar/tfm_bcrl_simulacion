@@ -6,3 +6,10 @@ resultados*/
 .httr-oauth
 .DS_Store
 .quarto
+
+figuras_piloto/
+tablas_piloto/tabla_eta2_factores.csv
+tablas_piloto/tabla_fallos.csv
+tablas_piloto/tabla_rendimiento.csv
+tablas_piloto/tabla_var_entre_escenarios.csv
+tablas_piloto/tabla_ventaja_vs_rl.csv
