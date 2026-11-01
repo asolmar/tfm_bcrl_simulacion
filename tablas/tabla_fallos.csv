@@ -1,0 +1,37 @@
+escenario,etiqueta,n,prevalencia,complejidad,complejidad_txt,modelo,replicas,fallos,pct_fallos,replicas_con_aviso,metricas_na,eventos_train_med,eventos_train_min,tiempo_medio_s
+1,E01_n270_p20_c1,270,0.2,1,Lineal-aditiva,RL,1000,0,0,0,0,54,33,0.16603
+1,E01_n270_p20_c1,270,0.2,1,Lineal-aditiva,RF,1000,0,0,0,0,54,33,4.44681
+1,E01_n270_p20_c1,270,0.2,1,Lineal-aditiva,XGB,1000,0,0,0,0,54,33,2.40887
+2,E02_n270_p20_c2,270,0.2,2,No lineal + 1 interacción,RL,1000,0,0,0,0,54,36,0.166049999999999
+2,E02_n270_p20_c2,270,0.2,2,No lineal + 1 interacción,RF,1000,0,0,0,0,54,36,4.42696
+2,E02_n270_p20_c2,270,0.2,2,No lineal + 1 interacción,XGB,1000,0,0,0,0,54,36,2.48021
+3,E03_n270_p20_c3,270,0.2,3,No lineal + interacciones + ruido,RL,1000,0,0,0,0,54,35,0.160750000000004
+3,E03_n270_p20_c3,270,0.2,3,No lineal + interacciones + ruido,RF,1000,0,0,0,0,54,35,4.4738
+3,E03_n270_p20_c3,270,0.2,3,No lineal + interacciones + ruido,XGB,1000,0,0,0,0,54,35,2.58292
+4,E04_n270_p25_c1,270,0.25,1,Lineal-aditiva,RL,1000,0,0,0,0,68,46,0.163380000000001
+4,E04_n270_p25_c1,270,0.25,1,Lineal-aditiva,RF,1000,0,0,0,0,68,46,4.50867
+4,E04_n270_p25_c1,270,0.25,1,Lineal-aditiva,XGB,1000,0,0,0,0,68,46,2.43188
+5,E05_n270_p25_c2,270,0.25,2,No lineal + 1 interacción,RL,1000,0,0,0,0,67,46,0.163910000000001
+5,E05_n270_p25_c2,270,0.25,2,No lineal + 1 interacción,RF,1000,0,0,0,0,67,46,4.49729
+5,E05_n270_p25_c2,270,0.25,2,No lineal + 1 interacción,XGB,1000,0,0,0,0,67,46,2.48145
+6,E06_n270_p25_c3,270,0.25,3,No lineal + interacciones + ruido,RL,1000,0,0,0,0,68,49,0.160239999999997
+6,E06_n270_p25_c3,270,0.25,3,No lineal + interacciones + ruido,RF,1000,0,0,0,0,68,49,4.4999
+6,E06_n270_p25_c3,270,0.25,3,No lineal + interacciones + ruido,XGB,1000,0,0,0,0,68,49,2.47951
+7,E07_n440_p20_c1,440,0.2,1,Lineal-aditiva,RL,1000,0,0,0,0,88,63,0.165769999999997
+7,E07_n440_p20_c1,440,0.2,1,Lineal-aditiva,RF,1000,0,0,0,0,88,63,5.4816
+7,E07_n440_p20_c1,440,0.2,1,Lineal-aditiva,XGB,1000,0,0,0,0,88,63,2.65949
+8,E08_n440_p20_c2,440,0.2,2,No lineal + 1 interacción,RL,1000,0,0,0,0,89,64,0.165120000000002
+8,E08_n440_p20_c2,440,0.2,2,No lineal + 1 interacción,RF,1000,0,0,0,0,89,64,5.49861
+8,E08_n440_p20_c2,440,0.2,2,No lineal + 1 interacción,XGB,1000,0,0,0,0,89,64,2.75731999999999
+9,E09_n440_p20_c3,440,0.2,3,No lineal + interacciones + ruido,RL,1000,0,0,0,0,88,62,0.160199999999999
+9,E09_n440_p20_c3,440,0.2,3,No lineal + interacciones + ruido,RF,1000,0,0,0,0,88,62,5.53198999999999
+9,E09_n440_p20_c3,440,0.2,3,No lineal + interacciones + ruido,XGB,1000,0,0,0,0,88,62,2.88453
+10,E10_n440_p25_c1,440,0.25,1,Lineal-aditiva,RL,1000,0,0,0,0,110,84,0.167610000000006
+10,E10_n440_p25_c1,440,0.25,1,Lineal-aditiva,RF,1000,0,0,0,0,110,84,5.91244000000001
+10,E10_n440_p25_c1,440,0.25,1,Lineal-aditiva,XGB,1000,0,0,0,0,110,84,2.98654
+11,E11_n440_p25_c2,440,0.25,2,No lineal + 1 interacción,RL,1000,0,0,0,0,110,83,0.163419999999982
+11,E11_n440_p25_c2,440,0.25,2,No lineal + 1 interacción,RF,1000,0,0,0,0,110,83,5.71754000000001
+11,E11_n440_p25_c2,440,0.25,2,No lineal + 1 interacción,XGB,1000,0,0,0,0,110,83,2.7949
+12,E12_n440_p25_c3,440,0.25,3,No lineal + interacciones + ruido,RL,1000,0,0,0,0,110,84,0.161169999999986
+12,E12_n440_p25_c3,440,0.25,3,No lineal + interacciones + ruido,RF,1000,0,0,0,0,110,84,5.69988999999999
+12,E12_n440_p25_c3,440,0.25,3,No lineal + interacciones + ruido,XGB,1000,0,0,0,0,110,84,2.86710000000001
