@@ -1,0 +1,9 @@
+﻿comparacion;metrica;complejidad;n;n:complejidad;n:prevalencia;n:prevalencia:complejidad;prevalencia;prevalencia:complejidad
+RF vs RL;auc;99,4;0,2;0,0;0,0;0,0;0,3;0,0
+RF vs RL;brier_escalado;86,3;12,5;0,1;0,3;0,1;0,5;0,2
+RF vs RL;pendiente_cal;6,8;75,1;1,2;0,0;0,8;13,8;2,4
+RF vs RL;rmspe;84,5;12,1;2,0;0,0;0,1;0,5;0,7
+XGB vs RL;auc;94,9;4,3;0,4;0,0;0,0;0,3;0,1
+XGB vs RL;brier_escalado;96,0;0,3;1,1;0,7;0,0;0,3;1,6
+XGB vs RL;pendiente_cal;69,6;9,3;1,0;0,3;2,2;15,7;1,8
+XGB vs RL;rmspe;91,6;1,5;4,1;0,2;0,1;0,4;2,2

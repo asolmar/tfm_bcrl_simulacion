@@ -1,0 +1,13 @@
+﻿Variable;Importancia RF (permutación);Rango RF;Ganancia XGBoost;Rango XGBoost
+imc;0,0090;1;0,226;1
+n_ganglios;0,0062;2;0,155;2
+n_positivos;0,0046;3;0,110;5
+qt_neoadyuvante;0,0038;4;0,070;7
+rt_regional;0,0028;5;0,038;8
+hta;0,0021;6;0,037;9
+edad;0,0011;7;0,112;4
+taxanos;0,0008;8;0,025;10
+ruido1;0,0007;9;0,134;3
+diabetes;-0,0004;10;—;
+ruido2;-0,0011;11;0,089;6
+seroma;-0,0012;12;0,005;11

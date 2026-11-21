@@ -1,0 +1,9 @@
+﻿metrica;MCSE máximo;Réplicas válidas (mín.)
+auc;0,0007;1000
+pendiente_cal;0,0202;1000
+citl;0,0059;1000
+oe;0,0045;1000
+brier;0,0001;1000
+brier_escalado;0,0008;1000
+rmspe;0,0006;1000
+mae;0,0005;1000
