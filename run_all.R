@@ -52,4 +52,4 @@ message("Tiempo total: ", format(round(difftime(Sys.time(), inicio, units = "hou
 if (CONFIG$modo_piloto) informe_piloto()
 
 # 5) Análisis, tablas y figuras
-# salida <- analizar()
+salida <- analizar()

@@ -62,7 +62,8 @@ CONFIG <- list(
 
   # Criterio de "ventaja consistente" (OE3): proporción mínima de réplicas en
   # las que un modelo mejora a la RL (además de que el IC 95 % de Monte Carlo
-  # de la diferencia media excluya el 0).
+  # de la diferencia media excluya el 0).  Preespecificado antes del análisis
+  # (versión sim-v1.0).
   umbral_consistencia = 0.70,
 
   # Carpetas de salida
