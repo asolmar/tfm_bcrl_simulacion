@@ -12,6 +12,7 @@ TFM · Máster en Bioinformática y Bioestadística (UOC) · Alejandro Soler Mar
 | `R/03_metricas.R` | E | AUC, pendiente de calibración, CITL, O/E, Brier, Brier escalado, rMSPE y MAE frente al riesgo verdadero |
 | `R/04_simulacion.R` | — | Ejecución en paralelo, semillas por réplica, checkpoint por escenario, informe del piloto |
 | `R/05_analisis.R` | P | Media, SE empírico, MCSE; ganancia pareada vs RL (OE3); η² parcial de los factores (OE4); figuras |
+| `R/06_ilustracion.R` | — | Ilustración: coeficientes de la RL e importancia de variables en la réplica 1 de E12 (anexo) |
 | `run_all.R` | — | Punto de entrada |
 
 ## Uso
@@ -19,7 +20,7 @@ TFM · Máster en Bioinformática y Bioestadística (UOC) · Alejandro Soler Mar
 1. Piloto: `modo_piloto = TRUE` en `R/00_config.R` → `source("run_all.R")`.
 2. Revisar `tablas_piloto/tabla_dgm_verificacion.csv` y `tablas_piloto/piloto_nsim_necesario.csv`.
 3. Completa: `modo_piloto = FALSE` → `source("run_all.R")`. Si se corta, relanzar: se reanuda.
-4. Análisis: `salida <- analizar()` (tablas y figuras; no repite la simulación).
+4. `run_all.R` ejecuta también el análisis (tablas y figuras) y la ilustración. Si la simulación ya existe, los escenarios se omiten y solo se repite el análisis.
 
 Reproducibilidad: semilla determinista `semilla_base + id_escenario·100000 + réplica`; `resultados/sessionInfo.txt` guarda versiones.
 
