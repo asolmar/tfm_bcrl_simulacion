@@ -24,6 +24,7 @@ source("R/02_modelos.R")   # M: RL, RF, XGBoost
 source("R/03_metricas.R")  # E: métricas por réplica
 source("R/04_simulacion.R")# ejecución en paralelo con checkpoints
 source("R/05_analisis.R")  # P: medidas de rendimiento, OE3, OE4, figuras
+source("R/06_ilustracion.R") # Ilustración de una réplica concreta
 
 # Trazabilidad: versiones de R y paquetes (anexo de la memoria / GitHub)
 writeLines(capture.output(sessionInfo()),
@@ -53,3 +54,8 @@ if (CONFIG$modo_piloto) informe_piloto()
 
 # 5) Análisis, tablas y figuras
 salida <- analizar()
+
+# 6) Ilustración: réplica 1 del escenario E12
+
+ilus <- ilustrar_replica(dgm, id_escenario = 12, replica = 1)
+
