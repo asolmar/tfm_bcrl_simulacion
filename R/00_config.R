@@ -153,9 +153,10 @@ ESCENARIOS$etiqueta <- sprintf("E%02d_n%d_p%02d_c%d",
 
 ETIQUETAS_COMPLEJIDAD <- c("1" = "Lineal-aditiva",
                            "2" = "No lineal + 1 interacción",
-                           "3" = "No lineal + interacciones + ruido")
+                           "3" = "No lineal + interacciones + c. latente")
 
 # Métricas de rendimiento que se calculan (ver 03_metricas.R)
+
 METRICAS <- c("auc", "pendiente_cal", "citl", "oe",
               "brier", "brier_escalado", "rmspe", "mae")
 

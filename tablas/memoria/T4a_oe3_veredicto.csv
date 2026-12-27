@@ -1,13 +1,13 @@
 ﻿n;prevalencia;complejidad;auc · RF vs RL;auc · XGB vs RL;brier_escalado · RF vs RL;brier_escalado · XGB vs RL;pendiente_cal · RF vs RL;pendiente_cal · XGB vs RL;rmspe · RF vs RL;rmspe · XGB vs RL
 270;20 %;Lineal-aditiva;RL;RL;RL;RL;ML;—;RL;RL
 270;20 %;No lineal + 1 interacción;—;RL;—;—;ML;ML;—;—
-270;20 %;No lineal + interacciones + ruido;ML;—;ML;—;ML;ML;ML;—
+270;20 %;No lineal + interacciones + c. latente;ML;—;ML;—;ML;ML;ML;—
 270;25 %;Lineal-aditiva;RL;RL;RL;RL;ML;—;RL;RL
 270;25 %;No lineal + 1 interacción;RL;RL;—;—;ML;—;—;—
-270;25 %;No lineal + interacciones + ruido;ML;—;ML;—;ML;ML;ML;—
+270;25 %;No lineal + interacciones + c. latente;ML;—;ML;—;ML;ML;ML;—
 440;20 %;Lineal-aditiva;RL;RL;RL;RL;ML;—;RL;RL
 440;20 %;No lineal + 1 interacción;RL;RL;RL;—;ML;—;RL;—
-440;20 %;No lineal + interacciones + ruido;ML;—;—;—;ML;ML;—;—
+440;20 %;No lineal + interacciones + c. latente;ML;—;—;—;ML;ML;—;—
 440;25 %;Lineal-aditiva;RL;RL;RL;RL;—;—;RL;RL
 440;25 %;No lineal + 1 interacción;RL;RL;RL;—;—;—;RL;—
-440;25 %;No lineal + interacciones + ruido;ML;ML;ML;—;—;—;ML;—
+440;25 %;No lineal + interacciones + c. latente;ML;ML;ML;—;—;—;ML;—

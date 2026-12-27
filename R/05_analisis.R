@@ -184,26 +184,38 @@ NOMBRES_METRICAS <- c(auc = "AUC", pendiente_cal = "Pendiente de calibración",
                       rmspe = "rMSPE vs riesgo verdadero",
                       mae = "MAE vs riesgo verdadero")
 REFERENCIAS <- c(pendiente_cal = 1, citl = 0, oe = 1, rmspe = 0, mae = 0)
+# Tema común para las figuras de la memoria: tamaño de letra legible al
+# insertarlas a ancho de página (16 cm) y leyenda siempre visible abajo.
+
+tema_comun <- list(
+  theme_bw(base_size = 12) +
+    theme(legend.position = "bottom",
+          legend.title    = element_text(face = "bold"),
+          strip.text      = element_text(size = 10)),
+  scale_y_continuous(labels = scales::label_number(decimal.mark = ","))
+)
+
+ETIQUETAS_MODELO <- c(RL = "Regresión logística", RF = "Random Forest", XGB = "XGBoost")
+partir_etiqueta  <- label_wrap_gen(width = 18)
 
 # Fig. 1: distribución de cada métrica entre réplicas (una figura por métrica).
 figura_distribuciones <- function(largo, metricas = c("auc", "pendiente_cal",
                                                       "brier_escalado", "rmspe")) {
   for (m in metricas) {
     d <- largo[metrica == m & !is.na(valor)]
-    d[, n_prev := sprintf("n = %d | prev = %d %%", n, round(100 * prevalencia))]
-    d[, n_prev := factor(n_prev, levels = unique(n_prev[order(n, prevalencia)]))]
+    d[, n_prev := sprintf("n = %d\nprev. = %d %%", n, round(100 * prevalencia))]
     g <- ggplot(d, aes(x = modelo, y = valor, fill = modelo)) +
       geom_boxplot(outlier.size = 0.3, outlier.alpha = 0.3) +
-      facet_grid(complejidad_txt ~ n_prev) +
-      labs(x = NULL, y = NOMBRES_METRICAS[[m]],
-           title = paste(NOMBRES_METRICAS[[m]], "por escenario y modelo")) +
-      theme_bw(base_size = 10) +
-      theme(legend.position = "none")
+      facet_grid(complejidad_txt ~ n_prev,
+                 labeller = labeller(complejidad_txt = partir_etiqueta)) +
+      scale_fill_discrete(labels = ETIQUETAS_MODELO) +
+      labs(x = NULL, y = NOMBRES_METRICAS[[m]], fill = "Modelo") +
+      tema_comun
     if (m %in% names(REFERENCIAS)) {
       g <- g + geom_hline(yintercept = REFERENCIAS[[m]], linetype = "dashed")
     }
     ggsave(file.path(CONFIG$dir_figuras, paste0("fig_distribucion_", m, ".png")),
-           g, width = 10, height = 7, dpi = 300)
+           g, width = 16, height = 18, units = "cm", dpi = 300)
   }
 }
 
@@ -214,20 +226,18 @@ figura_ganancias <- function(ventaja, metricas = c("auc", "pendiente_cal",
   d[, metrica_txt := factor(NOMBRES_METRICAS[as.character(metrica)],
                             levels = NOMBRES_METRICAS[metricas])]
   d[, escenario_txt := sprintf("n=%d · p=%d%%", n, round(100 * prevalencia))]
-  d[, escenario_txt := factor(escenario_txt,
-                              levels = unique(escenario_txt[order(n, prevalencia)]))]
   g <- ggplot(d, aes(x = escenario_txt, y = ganancia_media, colour = comparacion)) +
     geom_hline(yintercept = 0, linetype = "dashed") +
     geom_pointrange(aes(ymin = ic_inf, ymax = ic_sup),
                     position = position_dodge(width = 0.5), size = 0.3) +
-    facet_grid(metrica_txt ~ complejidad_txt, scales = "free_y") +
-    labs(x = NULL, y = "Ganancia frente a RL (>0 = mejor que RL)", colour = NULL,
-         title = "Ganancia pareada de RF y XGBoost frente a regresión logística") +
-    theme_bw(base_size = 10) +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1),
-          legend.position = "bottom")
+    facet_grid(metrica_txt ~ complejidad_txt, scales = "free_y",
+               labeller = partir_etiqueta) +
+    labs(x = NULL, y = "Ganancia frente a RL (>0 = mejor que RL)",
+         colour = "Comparación") +
+    tema_comun +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
   ggsave(file.path(CONFIG$dir_figuras, "fig_ganancia_vs_rl.png"),
-         g, width = 11, height = 9, dpi = 300)
+         g, width = 16, height = 20, units = "cm", dpi = 300)
 }
 
 # Fig. 3: η² parcial de cada factor (OE4).
@@ -240,12 +250,10 @@ figura_eta2 <- function(eta, metricas = c("auc", "pendiente_cal",
     geom_col(position = "dodge") +
     coord_flip() +
     facet_wrap(~ metrica_txt) +
-    labs(x = NULL, y = expression(eta^2 ~ "parcial"), fill = NULL,
-         title = "Influencia relativa de cada factor en la ventaja frente a RL") +
-    theme_bw(base_size = 10) +
-    theme(legend.position = "bottom")
+    labs(x = NULL, y = expression(eta^2 ~ "parcial"), fill = "Comparación") +
+    tema_comun
   ggsave(file.path(CONFIG$dir_figuras, "fig_eta2_factores.png"),
-         g, width = 10, height = 7, dpi = 300)
+         g, width = 16, height = 14, units = "cm", dpi = 300)
 }
 
 # ---- 6. Ejecución completa del análisis --------------------------------------

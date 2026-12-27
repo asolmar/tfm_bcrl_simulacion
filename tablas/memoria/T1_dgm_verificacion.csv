@@ -1,7 +1,7 @@
 ﻿Complejidad;Prevalencia objetivo;Intercepto (b0);Prevalencia realizada;AUC oráculo;Brier oráculo
 Lineal-aditiva;20 %;-2,705;19,5 %;0,748;0,135
 No lineal + 1 interacción;20 %;-3,007;19,9 %;0,760;0,131
-No lineal + interacciones + ruido;20 %;-4,228;20,4 %;0,764;0,134
+No lineal + interacciones + c. latente;20 %;-4,228;20,4 %;0,764;0,134
 Lineal-aditiva;25 %;-2,369;25,2 %;0,747;0,159
 No lineal + 1 interacción;25 %;-2,653;25,3 %;0,755;0,154
-No lineal + interacciones + ruido;25 %;-3,763;25,4 %;0,763;0,154
+No lineal + interacciones + c. latente;25 %;-3,763;25,4 %;0,763;0,154
