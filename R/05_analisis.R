@@ -196,6 +196,9 @@ tema_comun <- list(
 )
 
 ETIQUETAS_MODELO <- c(RL = "Regresión logística", RF = "Random Forest", XGB = "XGBoost")
+COLORES_MODELO      <- c(RL = "#CC79A7", RF = "#E69F00", XGB = "#0072B2")
+COLORES_COMPARACION <- c("RF vs RL" = "#E69F00", "XGB vs RL" = "#0072B2")
+FORMAS_MODELO       <- c(RL = 16, RF = 17, XGB = 15)
 partir_etiqueta  <- label_wrap_gen(width = 18)
 
 # Fig. 1: distribución de cada métrica entre réplicas (una figura por métrica).
@@ -208,7 +211,7 @@ figura_distribuciones <- function(largo, metricas = c("auc", "pendiente_cal",
       geom_boxplot(outlier.size = 0.3, outlier.alpha = 0.3) +
       facet_grid(complejidad_txt ~ n_prev,
                  labeller = labeller(complejidad_txt = partir_etiqueta)) +
-      scale_fill_discrete(labels = ETIQUETAS_MODELO) +
+      scale_fill_manual(values = COLORES_MODELO, labels = ETIQUETAS_MODELO) +
       labs(x = NULL, y = NOMBRES_METRICAS[[m]], fill = "Modelo") +
       tema_comun
     if (m %in% names(REFERENCIAS)) {
@@ -234,6 +237,7 @@ figura_ganancias <- function(ventaja, metricas = c("auc", "pendiente_cal",
                labeller = partir_etiqueta) +
     labs(x = NULL, y = "Ganancia frente a RL (>0 = mejor que RL)",
          colour = "Comparación") +
+    scale_colour_manual(values = COLORES_COMPARACION) +
     tema_comun +
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
   ggsave(file.path(CONFIG$dir_figuras, "fig_ganancia_vs_rl.png"),
@@ -251,6 +255,7 @@ figura_eta2 <- function(eta, metricas = c("auc", "pendiente_cal",
     coord_flip() +
     facet_wrap(~ metrica_txt) +
     labs(x = NULL, y = expression(eta^2 ~ "parcial"), fill = "Comparación") +
+    scale_fill_manual(values = COLORES_COMPARACION) +
     tema_comun
   ggsave(file.path(CONFIG$dir_figuras, "fig_eta2_factores.png"),
          g, width = 16, height = 14, units = "cm", dpi = 300)

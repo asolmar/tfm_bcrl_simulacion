@@ -25,6 +25,7 @@ source("R/03_metricas.R")  # E: métricas por réplica
 source("R/04_simulacion.R")# ejecución en paralelo con checkpoints
 source("R/05_analisis.R")  # P: medidas de rendimiento, OE3, OE4, figuras
 source("R/06_ilustracion.R") # Ilustración de una réplica concreta
+source("R/08_calibracion.R") # Curvas de calibración (complemento de OE2)
 
 # Trazabilidad: versiones de R y paquetes (anexo de la memoria / GitHub)
 writeLines(capture.output(sessionInfo()),
@@ -55,7 +56,12 @@ if (CONFIG$modo_piloto) informe_piloto()
 # 5) Análisis, tablas y figuras
 salida <- analizar()
 
-# 6) Ilustración: réplica 1 del escenario E12
+# 6) Curvas de calibración: primeras 20 réplicas de cada escenario,
+#    regeneradas con su semilla (complemento de OE2)
+cal <- curvas_calibracion(dgm, n_rep = 20)
 
+# 7) Ilustración: réplica 1 del escenario E12 (Anexo II)
 ilus <- ilustrar_replica(dgm, id_escenario = 12, replica = 1)
 
+# 8) Tablas formateadas para la memoria
+tablas_memoria()
